@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jelajah Karya Ilmiah – SMA Negeri 29 Maluku Tengah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js untuk musik latar & efek suara sintetis tanpa URL eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#0F2B46',
+                            900: '#0A192F',
+                            700: '#1B3B5E',
+                        },
+                        skybrand: {
+                            50: '#F0F7FF',
+                            100: '#E0F2FE',
+                            500: '#0EA5E9',
+                            600: '#0284C7',
+                        },
+                        accent: {
+                            400: '#FACC15',
+                            500: '#EAB308',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F4F8FB;
+            color: #0F2B46;
+            overflow-x: hidden;
+        }
+        /* Transisi halaman halus */
+        .page-section {
+            display: none;
+            animation: fadeSlideIn 0.4s ease-out forwards;
+        }
+        .page-section.active {
+            display: block;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        /* Animasi kartu flip / interaktif */
+        .card-hover {
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 28px -8px rgba(10, 25, 47, 0.14);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #E0F2FE;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0F2B46;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- MODAL / PESAN CUSTOM (pengganti alert) -->
+    <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-skybrand-100 text-center transform transition-all">
+            <div id="modalIcon" class="w-14 h-14 mx-auto mb-4 rounded-full flex items-center justify-center text-2xl"></div>
+            <h3 id="modalTitle" class="font-display font-bold text-xl text-navy-900 mb-2">Informasi</h3>
+            <p id="modalMessage" class="text-slate-600 text-sm mb-6 leading-relaxed"></p>
+            <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold transition">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
+    <!-- HEADER / NAVBAR -->
+    <header class="sticky top-0 z-40 bg-navy-900 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Judul -->
+                <button onclick="navigateTo('beranda')" class="flex items-center gap-3 text-left group">
+                    <div class="w-10 h-10 rounded-xl bg-accent-400 text-navy-900 flex items-center justify-center font-bold text-lg shadow-md group-hover:scale-105 transition">
+                        <i class="fa-solid fa-book-open-reader"></i>
+                    </div>
+                    <div class="leading-tight">
+                        <div class="font-display font-extrabold text-sm sm:text-base tracking-wide text-white">JELAJAH KARYA ILMIAH</div>
+                        <div class="text-[10px] sm:text-xs text-skybrand-100 opacity-90">SMAN 29 Maluku Tengah • Kelas XI/F</div>
+                    </div>
+                </button>
+
+                <!-- Tombol Aksi Kanan (Audio & Menu Mobile) -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Indikator Progres Belajar Desktop -->
+                    <div class="hidden md:flex items-center gap-2 bg-navy-800 px-3 py-1.5 rounded-full border border-navy-700">
+                        <i class="fa-solid fa-chart-line text-accent-400 text-xs"></i>
+                        <span class="text-xs font-medium text-skybrand-100">Progres:</span>
+                        <div class="w-20 h-2 bg-navy-900 rounded-full overflow-hidden">
+                            <div id="headerProgressBar" class="h-full bg-accent-400 transition-all duration-500" style="width: 10%"></div>
+                        </div>
+                        <span id="headerProgressText" class="text-xs font-bold text-accent-400">10%</span>
+                    </div>
+
+                    <!-- Tombol Audio Latar -->
+                    <button id="audioToggleBtn" onclick="toggleAudio()" title="Aktifkan/Matikan Musik Latar" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-700 text-xs font-semibold transition">
+                        <i id="audioIcon" class="fa-solid fa-volume-xmark text-accent-400"></i>
+                        <span class="hidden sm:inline" id="audioLabel">Audio: Off</span>
+                    </button>
+
+                    <!-- Tombol Sidebar Menu Mobile -->
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2.5 rounded-xl bg-skybrand-500 hover:bg-skybrand-600 text-white transition" aria-label="Buka Menu">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- LAYOUT UTAMA (Sidebar Navigasi + Konten) -->
+    <div class="flex-1 flex max-w-7xl w-full mx-auto relative">
+
+        <!-- Overlay untuk mobile sidebar -->
+        <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-navy-900/50 z-30 hidden lg:hidden"></div>
+
+        <!-- SIDEBAR NAVIGASI -->
+        <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-64 bg-white border-r border-skybrand-100 shadow-xl lg:shadow-none transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col">
+            <div class="p-4 border-b border-skybrand-100 lg:hidden flex items-center justify-between">
+                <span class="font-display font-bold text-navy-900">Menu Pembelajaran</span>
+                <button onclick="toggleSidebar()" class="p-2 text-slate-500 hover:text-navy-900"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Daftar 10 Menu -->
+            <nav class="flex-1 overflow-y-auto p-3 space-y-1" id="navMenu">
+                <!-- Diisi dinamis oleh JS -->
+            </nav>
+
+            <!-- Info Progres Mobile -->
+            <div class="p-4 border-t border-skybrand-100 bg-skybrand-50">
+                <div class="flex justify-between text-xs font-semibold text-navy-800 mb-1.5">
+                    <span>Progres Jelajah</span>
+                    <span id="sidebarProgressText">10%</span>
+                </div>
+                <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-skybrand-100">
+                    <div id="sidebarProgressBar" class="h-full bg-gradient-to-r from-skybrand-500 to-navy-800 transition-all duration-500" style="width: 10%"></div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-2">Guru: Irma Watty, S.Pd.</p>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 min-w-0">
+
+            <!-- 1. HALAMAN PEMBUKA (WELCOME PAGE) -->
+            <section id="sec-beranda" class="page-section active">
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-skybrand-600 text-white p-6 sm:p-10 lg:p-12 shadow-2xl">
+                    <!-- Dekorasi Latar -->
+                    <div class="absolute -top-20 -right-20 w-72 h-72 bg-accent-400/15 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-24 -left-16 w-72 h-72 bg-skybrand-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-7 space-y-5">
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-accent-400 text-xs sm:text-sm font-semibold">
+                                <i class="fa-solid fa-sparkles"></i>
+                                <span>Bahasa Indonesia Kelas XI • Fase F SMA</span>
+                            </div>
+
+                            <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight tracking-tight">
+                                JELAJAH <span class="text-accent-400">KARYA ILMIAH</span>
+                            </h1>
+                            <p class="text-lg sm:text-xl font-medium text-skybrand-100">
+                                Belajar, Meneliti, dan Berpikir Ilmiah — Mengenal, Memahami, dan Membedakan Karya Ilmiah.
+                            </p>
+
+                            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 text-sm sm:text-base leading-relaxed text-slate-100">
+                                <i class="fa-solid fa-quote-left text-accent-400 mr-2"></i>
+                                Selamat datang, generasi ilmiah! Mari menjelajahi dunia karya ilmiah melalui pembelajaran yang seru dan interaktif.
+                            </div>
+
+                            <div class="flex flex-wrap gap-3 pt-2">
+                                <button onclick="navigateTo('petunjuk')" class="px-7 py-3.5 rounded-2xl bg-accent-400 hover:bg-accent-500 text-navy-900 font-extrabold text-sm sm:text-base shadow-lg shadow-accent-400/25 flex items-center gap-2 transition transform hover:scale-105">
+                                    <span>MULAI BELAJAR</span>
+                                    <i class="fa-solid fa-arrow-right"></i>
+                                </button>
+                                <button onclick="navigateTo('materi')" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm sm:text-base border border-white/20 transition">
+                                    <i class="fa-solid fa-book mr-1.5"></i> Langsung ke Materi
+                                </button>
+                            </div>
+
+                            <div class="pt-4 border-t border-white/15 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-skybrand-100">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-chalkboard-user text-accent-400"></i>
+                                    <span>Guru: <strong class="text-white">Irma Watty, S.Pd.</strong></span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-school text-accent-400"></i>
+                                    <span>Sekolah: <strong class="text-white">SMA Negeri 29 Maluku Tengah</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ilustrasi SVG Edukatif Siswa Meneliti -->
+                        <div class="lg:col-span-5 flex justify-center">
+                            <div class="w-full max-w-sm bg-white/10 backdrop-blur-md rounded-3xl p-5 border border-white/20 shadow-xl">
+                                <svg viewBox="0 0 360 280" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Latar Langit & Laut Maluku Tengah -->
+                                    <rect width="360" height="280" rx="20" fill="#E0F2FE"/>
+                                    <path d="M0 190 Q90 170 180 190 T360 190 L360 280 L0 280 Z" fill="#0EA5E9" opacity="0.35"/>
+                                    <path d="M0 215 Q90 200 180 215 T360 215 L360 280 L0 280 Z" fill="#0F2B46" opacity="0.85"/>
+                                    <!-- Matahari -->
+                                    <circle cx="290" cy="60" r="28" fill="#FACC15"/>
+                                    <!-- Pulau hijau -->
+                                    <path d="M210 195 Q275 130 340 195 Z" fill="#16A34A" opacity="0.8"/>
+                                    <!-- Meja Penelitian -->
+                                    <rect x="65" y="175" width="230" height="14" rx="6" fill="#0F2B46"/>
+                                    <rect x="85" y="189" width="12" height="55" fill="#1B3B5E"/>
+                                    <rect x="263" y="189" width="12" height="55" fill="#1B3B5E"/>
+                                    <!-- Siswa Kiri (Membaca & Mencatat) -->
+                                    <circle cx="135" cy="112" r="20" fill="#FDBA74"/>
+                                    <path d="M115 110 Q135 82 155 110" fill="#0F2B46"/>
+                                    <rect x="112" y="135" width="46" height="42" rx="12" fill="#0284C7"/>
+                                    <!-- Buku Terbuka -->
+                                    <path d="M120 170 L145 162 L170 170 L145 178 Z" fill="#FFFFFF"/>
+                                    <line x1="145" y1="162" x2="145" y2="178" stroke="#0F2B46" stroke-width="2"/>
+                                    <!-- Siswa Kanan (Menggunakan Kaca Pembesar & Laptop) -->
+                                    <circle cx="230" cy="114" r="20" fill="#FDBA74"/>
+                                    <path d="M210 112 Q230 84 250 112 Z" fill="#0F2B46"/>
+                                    <rect x="207" y="137" width="46" height="40" rx="12" fill="#FACC15"/>
+                                    <!-- Laptop -->
+                                    <rect x="180" y="148" width="40" height="27" rx="4" fill="#1E293B"/>
+                                    <rect x="184" y="152" width="32" height="19" rx="2" fill="#38BDF8"/>
+                                    <!-- Kaca Pembesar -->
+                                    <circle cx="95" cy="145" r="14" fill="none" stroke="#FACC15" stroke-width="5"/>
+                                    <line x1="85" y1="155" x2="72" y2="168" stroke="#0F2B46" stroke-width="5" stroke-linecap="round"/>
+                                    <!-- Gelembung Ide -->
+                                    <circle cx="182" cy="65" r="20" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+                                    <path d="M182 54 L182 68 M177 73 L187 73" stroke="#EAB308" stroke-width="3" stroke-linecap="round"/>
+                                </svg>
+                                <p class="text-center text-xs text-skybrand-100 mt-3 font-medium">
+                                    Ilustrasi: Peserta didik SMA Negeri 29 Maluku Tengah mengeksplorasi karya ilmiah.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kartu Pintas Fitur -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                    <div onclick="navigateTo('materi')" class="cursor-pointer bg-white rounded-2xl p-5 border border-skybrand-100 card-hover flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-skybrand-100 text-skybrand-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-navy-900">3 Materi Utama</h3>
+                            <p class="text-xs text-slate-600 mt-1">Pengertian, karakteristik, tujuan, fungsi, manfaat, dan perbandingan ilmiah vs nonilmiah.</p>
+                        </div>
+                    </div>
+                    <div onclick="navigateTo('aktivitas')" class="cursor-pointer bg-white rounded-2xl p-5 border border-skybrand-100 card-hover flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-puzzle-piece"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-navy-900">3 Aktivitas Interaktif</h3>
+                            <p class="text-xs text-slate-600 mt-1">Amati & identifikasi, pasangkan istilah, dan tebak jenis karya tulis.</p>
+                        </div>
+                    </div>
+                    <div onclick="navigateTo('kuis')" class="cursor-pointer bg-white rounded-2xl p-5 border border-skybrand-100 card-hover flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-navy-800 text-accent-400 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-navy-900">Kuis 15 Soal</h3>
+                            <p class="text-xs text-slate-600 mt-1">Evaluasi otomatis dilengkapi pembahasan instan, skor akhir, dan motivasi.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. MENU PETUNJUK PENGGUNAAN -->
+            <section id="sec-petunjuk" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-skybrand-600 bg-skybrand-50 px-3 py-1 rounded-full">Panduan Belajar</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Petunjuk Penggunaan Media</h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-1">Ikuti langkah-langkah sederhana berikut agar belajar menjadi lebih mudah dan menyenangkan.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="p-5 rounded-2xl bg-skybrand-50 border border-skybrand-100 flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-navy-800 text-accent-400 font-bold flex items-center justify-center shrink-0">1</div>
+                            <div>
+                                <h3 class="font-bold text-navy-900">Klik Menu untuk Membuka Materi</h3>
+                                <p class="text-xs text-slate-600 mt-1">Gunakan navigasi di sebelah kiri (atau ikon menu di layar HP) untuk berpindah antarbagian.</p>
+                            </div>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-skybrand-50 border border-skybrand-100 flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-navy-800 text-accent-400 font-bold flex items-center justify-center shrink-0">2</div>
+                            <div>
+                                <h3 class="font-bold text-navy-900">Pelajari Materi & Amati Gambar</h3>
+                                <p class="text-xs text-slate-600 mt-1">Baca setiap materi secara bertahap dan klik kartu karakteristik untuk membuka penjelasan detail.</p>
+                            </div>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-skybrand-50 border border-skybrand-100 flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-navy-800 text-accent-400 font-bold flex items-center justify-center shrink-0">3</div>
+                            <div>
+                                <h3 class="font-bold text-navy-900">Kerjakan Aktivitas Interaktif</h3>
+                                <p class="text-xs text-slate-600 mt-1">Uji pemahamanmu melalui 3 aktivitas seru: identifikasi gambar, memasangkan istilah, dan tebak karya.</p>
+                            </div>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-skybrand-50 border border-skybrand-100 flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-navy-800 text-accent-400 font-bold flex items-center justify-center shrink-0">4</div>
+                            <div>
+                                <h3 class="font-bold text-navy-900">Ikuti Kuis Pemahaman</h3>
+                                <p class="text-xs text-slate-600 mt-1">Jawab 15 soal pilihan ganda untuk mengukur sejauh mana penguasaan materimu.</p>
+                            </div>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-skybrand-50 border border-skybrand-100 flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-navy-800 text-accent-400 font-bold flex items-center justify-center shrink-0">5</div>
+                            <div>
+                                <h3 class="font-bold text-navy-900">Selesaikan Refleksi</h3>
+                                <p class="text-xs text-slate-600 mt-1">Tuliskan pengalaman, pengetahuan baru, dan manfaat yang kamu peroleh pada menu Refleksi.</p>
+                            </div>
+                        </div>
+                        <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 flex gap-4">
+                            <div class="w-10 h-10 rounded-full bg-accent-400 text-navy-900 font-bold flex items-center justify-center shrink-0"><i class="fa-solid fa-music"></i></div>
+                            <div>
+                                <h3 class="font-bold text-navy-900">Fitur Audio Latar</h3>
+                                <p class="text-xs text-slate-600 mt-1">Kamu dapat mengaktifkan atau mematikan musik latar lembut di pojok kanan atas kapan saja.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. MENU TUJUAN PEMBELAJARAN -->
+            <section id="sec-tujuan" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-skybrand-600 bg-skybrand-50 px-3 py-1 rounded-full">Capaian Pembelajaran Fase F</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Tujuan Pembelajaran</h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-1">Setelah menggunakan media pembelajaran <strong>Jelajah Karya Ilmiah</strong>, peserta didik diharapkan mampu:</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Tujuan 1 -->
+                        <div class="rounded-3xl p-6 bg-gradient-to-b from-navy-900 to-navy-800 text-white card-hover flex flex-col justify-between">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-accent-400 text-navy-900 flex items-center justify-center text-2xl mb-5 shadow-md">
+                                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                                </div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-accent-400">Tujuan 01</span>
+                                <h3 class="font-display font-bold text-xl mt-2 mb-3">Pengertian & Karakteristik</h3>
+                                <p class="text-skybrand-100 text-sm leading-relaxed">
+                                    Memahami pengertian karya ilmiah serta mengidentifikasi karakteristik utamanya (objektif, sistematis, logis, faktual, baku, metode ilmiah, dapat dipertanggungjawabkan).
+                                </p>
+                            </div>
+                            <button onclick="navigateTo('materi')" class="mt-6 w-full py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">Pelajari Materi 1 →</button>
+                        </div>
+
+                        <!-- Tujuan 2 -->
+                        <div class="rounded-3xl p-6 bg-gradient-to-b from-skybrand-600 to-skybrand-500 text-white card-hover flex flex-col justify-between">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-white text-skybrand-600 flex items-center justify-center text-2xl mb-5 shadow-md">
+                                    <i class="fa-solid fa-bullseye"></i>
+                                </div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-skybrand-100">Tujuan 02</span>
+                                <h3 class="font-display font-bold text-xl mt-2 mb-3">Tujuan, Fungsi & Manfaat</h3>
+                                <p class="text-skybrand-50 text-sm leading-relaxed">
+                                    Mengidentifikasi tujuan, fungsi, dan manfaat karya ilmiah baik bagi diri sendiri, dunia pendidikan, maupun perkembangan ilmu pengetahuan dan masyarakat.
+                                </p>
+                            </div>
+                            <button onclick="navigateTo('materi'); switchMateriTab(2)" class="mt-6 w-full py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold transition">Pelajari Materi 2 →</button>
+                        </div>
+
+                        <!-- Tujuan 3 -->
+                        <div class="rounded-3xl p-6 bg-gradient-to-b from-amber-500 to-accent-400 text-navy-900 card-hover flex flex-col justify-between">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-navy-900 text-accent-400 flex items-center justify-center text-2xl mb-5 shadow-md">
+                                    <i class="fa-solid fa-scale-balanced"></i>
+                                </div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-navy-800">Tujuan 03</span>
+                                <h3 class="font-display font-bold text-xl mt-2 mb-3">Ilmiah vs Nonilmiah</h3>
+                                <p class="text-navy-900/90 text-sm leading-relaxed">
+                                    Membedakan karya ilmiah dengan karya tulis nonilmiah berdasarkan ciri-ciri, struktur, bahasa yang digunakan, serta cara penyajiannya.
+                                </p>
+                            </div>
+                            <button onclick="navigateTo('materi'); switchMateriTab(3)" class="mt-6 w-full py-2.5 rounded-xl bg-navy-900/15 hover:bg-navy-900/25 text-xs font-bold transition">Pelajari Materi 3 →</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. MENU APERSEPSI -->
+            <section id="sec-apersepsi" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Pemanasan Berpikir Kritis</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Apersepsi: Amati & Pikirkan!</h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-1">Sebelum masuk ke materi, mari renungkan beberapa pertanyaan pemantik berikut yang dekat dengan kehidupan kita sehari-hari.</p>
+                    </div>
+
+                    <!-- Stimulus Visual -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                        <div class="rounded-2xl overflow-hidden border border-skybrand-100 bg-skybrand-50">
+                            <img src="https://placehold.co/600x320/0F2B46/FACC15?text=Observasi+Lingkungan+Sekolah" alt="Observasi" class="w-full h-44 object-cover">
+                            <div class="p-4">
+                                <h3 class="font-bold text-navy-900 text-sm">Gambar 1: Laporan Pengamatan Pantai Maluku Tengah</h3>
+                                <p class="text-xs text-slate-600 mt-1">Siswa mencatat jumlah sampah plastik dan mewawancarai warga sekitar dengan data tabel.</p>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl overflow-hidden border border-skybrand-100 bg-skybrand-50">
+                            <img src="https://placehold.co/600x320/0284C7/FFFFFF?text=Unggahan+Media+Sosial" alt="Media Sosial" class="w-full h-44 object-cover">
+                            <div class="p-4">
+                                <h3 class="font-bold text-navy-900 text-sm">Gambar 2: Curhatan Liburan di Media Sosial</h3>
+                                <p class="text-xs text-slate-600 mt-1">Tulisan santai penuh perasaan pribadi tanpa data penelitian atau sumber terpercaya.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pertanyaan Pemantik Interaktif (Accordion) -->
+                    <div class="space-y-3" id="apersepsiList">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. MENU MATERI PEMBELAJARAN -->
+            <section id="sec-materi" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-skybrand-600 bg-skybrand-50 px-3 py-1 rounded-full">Eksplorasi Konsep</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Materi Pembelajaran Karya Ilmiah</h2>
+                    </div>
+
+                    <!-- Tab Switcher 3 Materi -->
+                    <div class="flex flex-wrap gap-2 mb-6 bg-skybrand-50 p-1.5 rounded-2xl border border-skybrand-100">
+                        <button onclick="switchMateriTab(1)" id="tabBtn1" class="materi-tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-navy-800 text-white shadow transition">
+                            1. Pengertian & Karakteristik
+                        </button>
+                        <button onclick="switchMateriTab(2)" id="tabBtn2" class="materi-tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-navy-800 hover:bg-white transition">
+                            2. Tujuan, Fungsi & Manfaat
+                        </button>
+                        <button onclick="switchMateriTab(3)" id="tabBtn3" class="materi-tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-navy-800 hover:bg-white transition">
+                            3. Ilmiah vs Nonilmiah
+                        </button>
+                    </div>
+
+                    <!-- KONTEN MATERI 1 -->
+                    <div id="materiContent1" class="materi-content space-y-6">
+                        <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-navy-900 to-navy-800 text-white">
+                            <h3 class="font-display font-bold text-xl text-accent-400 mb-2">Apa Itu Karya Ilmiah?</h3>
+                            <p class="text-sm sm:text-base text-skybrand-100 leading-relaxed">
+                                <strong>Karya ilmiah</strong> adalah tulisan atau laporan tertulis yang memaparkan hasil penelitian, pengkajian, atau pengamatan secara sistematis terhadap suatu masalah berdasarkan fakta, data, serta metode ilmiah yang dapat dipertanggungjawabkan kebenarannya.
+                            </p>
+                        </div>
+
+                        <!-- Pengertian Menurut Ahli -->
+                        <div>
+                            <h4 class="font-display font-bold text-navy-900 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-user-graduate text-skybrand-600"></i> Pengertian Menurut Para Ahli
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-4 rounded-2xl border border-skybrand-100 bg-skybrand-50">
+                                    <div class="font-bold text-navy-900 text-sm">Brotowidjoyo (1985)</div>
+                                    <p class="text-xs sm:text-sm text-slate-600 mt-1 italic">"Karangan ilmiah adalah karangan ilmu pengetahuan yang menyajikan fakta dan ditulis menurut metodologi penulisan yang baik dan benar."</p>
+                                </div>
+                                <div class="p-4 rounded-2xl border border-skybrand-100 bg-skybrand-50">
+                                    <div class="font-bold text-navy-900 text-sm">Eko Susilo (1995)</div>
+                                    <p class="text-xs sm:text-sm text-slate-600 mt-1 italic">"Karya ilmiah merupakan suatu karangan yang diperoleh sesuai dengan sifat keilmuannya dan didasari oleh hasil pengamatan, peninjauan, atau penelitian."</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 7 Karakteristik Karya Ilmiah (Kartu Interaktif) -->
+                        <div>
+                            <h4 class="font-display font-bold text-navy-900 mb-1 flex items-center gap-2">
+                                <i class="fa-solid fa-cards-blank text-amber-500"></i> 7 Karakteristik Karya Ilmiah
+                            </h4>
+                            <p class="text-xs text-slate-500 mb-4">Klik setiap kartu untuk melihat penjelasan dan contohnya!</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="karakteristikGrid">
+                                <!-- Diisi JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KONTEN MATERI 2 -->
+                    <div id="materiContent2" class="materi-content hidden space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                            <!-- Tujuan -->
+                            <div class="p-5 rounded-2xl bg-navy-800 text-white shadow-md">
+                                <div class="w-11 h-11 rounded-xl bg-accent-400 text-navy-900 flex items-center justify-center text-xl mb-4">
+                                    <i class="fa-solid fa-flag-checkered"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-lg mb-3">A. Tujuan Karya Ilmiah</h3>
+                                <ul class="space-y-2.5 text-sm text-skybrand-100">
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span>Menyampaikan hasil penelitian kepada pembaca.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span>Mengembangkan ilmu pengetahuan.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span>Menjelaskan suatu permasalahan berdasarkan fakta.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span>Memberikan solusi terhadap permasalahan.</span></li>
+                                </ul>
+                            </div>
+                            <!-- Fungsi -->
+                            <div class="p-5 rounded-2xl bg-skybrand-600 text-white shadow-md">
+                                <div class="w-11 h-11 rounded-xl bg-white text-skybrand-600 flex items-center justify-center text-xl mb-4">
+                                    <i class="fa-solid fa-gears"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-lg mb-3">B. Fungsi Karya Ilmiah</h3>
+                                <ul class="space-y-2.5 text-sm text-skybrand-50">
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span><strong>Fungsi pendidikan:</strong> melatih siswa menulis dan meneliti.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span><strong>Fungsi penelitian:</strong> mengembangkan wawasan ilmiah.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span><strong>Fungsi pengembangan ilmu:</strong> referensi bagi peneliti lain.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-circle-check text-accent-400 mt-1"></i><span><strong>Fungsi komunikasi ilmiah:</strong> sarana diskusi antarilmuwan.</span></li>
+                                </ul>
+                            </div>
+                            <!-- Manfaat -->
+                            <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-navy-900 shadow-md">
+                                <div class="w-11 h-11 rounded-xl bg-navy-900 text-accent-400 flex items-center justify-center text-xl mb-4">
+                                    <i class="fa-solid fa-seedling"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-lg mb-3">C. Manfaat Karya Ilmiah</h3>
+                                <ul class="space-y-2.5 text-sm text-slate-700">
+                                    <li class="flex gap-2"><i class="fa-solid fa-star text-amber-500 mt-1"></i><span>Melatih kemampuan berpikir kritis.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-star text-amber-500 mt-1"></i><span>Mengembangkan keterampilan menulis terstruktur.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-star text-amber-500 mt-1"></i><span>Melatih mencari dan mengolah informasi.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-star text-amber-500 mt-1"></i><span>Menambah wawasan dan pengetahuan.</span></li>
+                                    <li class="flex gap-2"><i class="fa-solid fa-star text-amber-500 mt-1"></i><span>Membiasakan sikap jujur & bertanggung jawab.</span></li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="p-5 rounded-2xl bg-skybrand-50 border border-skybrand-100 flex flex-col sm:flex-row items-center gap-4">
+                            <div class="text-4xl text-skybrand-600"><i class="fa-solid fa-lightbulb"></i></div>
+                            <div>
+                                <h4 class="font-bold text-navy-900">Contoh Nyata di Maluku Tengah</h4>
+                                <p class="text-sm text-slate-600 mt-1">Ketika siswa SMAN 29 Maluku Tengah meneliti <em>"Pemanfaatan Limbah Kulit Pala sebagai Aromaterapi Alami"</em>, mereka secara langsung melatih berpikir kritis, membantu lingkungan, dan membagikan solusi nyata bagi masyarakat.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KONTEN MATERI 3 -->
+                    <div id="materiContent3" class="materi-content hidden space-y-6">
+                        <div class="overflow-x-auto rounded-2xl border border-skybrand-100">
+                            <table class="w-full text-left text-xs sm:text-sm">
+                                <thead class="bg-navy-900 text-white">
+                                    <tr>
+                                        <th class="p-3.5 font-bold">Aspek</th>
+                                        <th class="p-3.5 font-bold text-accent-400">Karya Ilmiah</th>
+                                        <th class="p-3.5 font-bold text-skybrand-100">Karya Tulis Nonilmiah</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-skybrand-100 bg-white">
+                                    <tr class="hover:bg-skybrand-50">
+                                        <td class="p-3.5 font-bold text-navy-900">Pengertian</td>
+                                        <td class="p-3.5">Tulisan hasil penelitian/pengamatan berdasarkan metode ilmiah.</td>
+                                        <td class="p-3.5">Tulisan fiksi/ekspresi pribadi yang tidak harus berbasis penelitian.</td>
+                                    </tr>
+                                    <tr class="hover:bg-skybrand-50">
+                                        <td class="p-3.5 font-bold text-navy-900">Tujuan</td>
+                                        <td class="p-3.5">Memberi informasi ilmiah, memecahkan masalah, menambah ilmu.</td>
+                                        <td class="p-3.5">Menghibur, menyentuh perasaan, atau berbagi cerita.</td>
+                                    </tr>
+                                    <tr class="hover:bg-skybrand-50">
+                                        <td class="p-3.5 font-bold text-navy-900">Sumber Informasi</td>
+                                        <td class="p-3.5">Data, fakta lapangan, eksperimen, jurnal, buku terpercaya.</td>
+                                        <td class="p-3.5">Imajinasi, pengalaman pribadi, atau opini penulis.</td>
+                                    </tr>
+                                    <tr class="hover:bg-skybrand-50">
+                                        <td class="p-3.5 font-bold text-navy-900">Bahasa</td>
+                                        <td class="p-3.5">Baku, formal, denotatif (makna sebenarnya).</td>
+                                        <td class="p-3.5">Bebas, santai, banyak menggunakan majas/konotatif.</td>
+                                    </tr>
+                                    <tr class="hover:bg-skybrand-50">
+                                        <td class="p-3.5 font-bold text-navy-900">Sistematika</td>
+                                        <td class="p-3.5">Terstruktur (Pendahuluan, Pembahasan, Penutup, Daftar Pustaka).</td>
+                                        <td class="p-3.5">Bebas sesuai gaya dan kreativitas penulis.</td>
+                                    </tr>
+                                    <tr class="hover:bg-skybrand-50">
+                                        <td class="p-3.5 font-bold text-navy-900">Fakta / Imajinasi</td>
+                                        <td class="p-3.5">100% berdasarkan fakta & data yang dapat diuji.</td>
+                                        <td class="p-3.5">Boleh imajinatif, fiktif, atau subjektif.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Contoh Karya -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-5 rounded-2xl bg-skybrand-50 border border-skybrand-200">
+                                <h4 class="font-bold text-navy-900 mb-3 flex items-center gap-2">
+                                    <i class="fa-solid fa-file-lines text-skybrand-600"></i> Contoh Karya Ilmiah
+                                </h4>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-skybrand-200 text-xs font-semibold text-navy-800">Makalah</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-skybrand-200 text-xs font-semibold text-navy-800">Artikel Ilmiah</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-skybrand-200 text-xs font-semibold text-navy-800">Laporan Penelitian</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-skybrand-200 text-xs font-semibold text-navy-800">Skripsi</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-skybrand-200 text-xs font-semibold text-navy-800">Jurnal Ilmiah</span>
+                                </div>
+                            </div>
+                            <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200">
+                                <h4 class="font-bold text-navy-900 mb-3 flex items-center gap-2">
+                                    <i class="fa-solid fa-feather-pointed text-amber-600"></i> Contoh Karya Nonilmiah
+                                </h4>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-navy-800">Cerpen</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-navy-800">Novel</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-navy-800">Puisi</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-navy-800">Dongeng</span>
+                                    <span class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-navy-800">Cerita Pengalaman</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. MENU VIDEO PEMBELAJARAN -->
+            <section id="sec-video" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-skybrand-600 bg-skybrand-50 px-3 py-1 rounded-full">Audiovisual</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Video Pembelajaran</h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-1">Simak video edukatif mengenai karya ilmiah atau tempel tautan YouTube pilihan guru/siswa di bawah ini.</p>
+                    </div>
+
+                    <!-- Pemutar Video -->
+                    <div class="rounded-2xl overflow-hidden bg-navy-900 aspect-video shadow-xl flex items-center justify-center relative">
+                        <iframe id="ytIframe" class="w-full h-full hidden" src="" title="Video Pembelajaran Karya Ilmiah" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        <div id="videoPlaceholder" class="text-center p-6 text-white">
+                            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-accent-400/20 border-2 border-accent-400 flex items-center justify-center text-3xl text-accent-400">
+                                <i class="fa-brands fa-youtube"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-lg sm:text-xl">Ruang Video Karya Ilmiah</h3>
+                            <p class="text-xs sm:text-sm text-skybrand-100 mt-2 max-w-md mx-auto">Masukkan tautan video YouTube di kolom bawah untuk memutar video pembelajaran secara langsung di halaman ini.</p>
+                        </div>
+                    </div>
+
+                    <!-- Input URL YouTube -->
+                    <div class="mt-5 flex flex-col sm:flex-row gap-3">
+                        <input id="ytUrlInput" type="text" placeholder="Contoh: https://www.youtube.com/watch?v=..." class="flex-1 px-4 py-3 rounded-xl border border-skybrand-200 focus:outline-none focus:ring-2 focus:ring-skybrand-500 text-sm">
+                        <button onclick="loadYouTubeVideo()" class="px-6 py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> Putar Video
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. MENU AKTIVITAS INTERAKTIF -->
+            <section id="sec-aktivitas" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Belajar Sambil Bermain</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Aktivitas Interaktif</h2>
+                    </div>
+
+                    <!-- Tab 3 Aktivitas -->
+                    <div class="flex flex-wrap gap-2 mb-6">
+                        <button onclick="switchAktivitasTab(1)" id="aktBtn1" class="akt-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-navy-800 text-white shadow transition">Aktivitas 1: Amati & Identifikasi</button>
+                        <button onclick="switchAktivitasTab(2)" id="aktBtn2" class="akt-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-skybrand-50 text-navy-800 hover:bg-skybrand-100 transition">Aktivitas 2: Pasangkan Istilah</button>
+                        <button onclick="switchAktivitasTab(3)" id="aktBtn3" class="akt-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-skybrand-50 text-navy-800 hover:bg-skybrand-100 transition">Aktivitas 3: Ilmiah atau Nonilmiah?</button>
+                    </div>
+
+                    <!-- AKTIVITAS 1 -->
+                    <div id="aktContent1" class="akt-content">
+                        <p class="text-sm text-slate-600 mb-4">Pilihlah kegiatan di bawah ini yang merupakan bagian dari <strong>proses penyusunan karya ilmiah</strong>!</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="akt1Grid">
+                            <!-- Diisi JS -->
+                        </div>
+                        <div class="mt-5 flex justify-end">
+                            <button onclick="checkAktivitas1()" class="px-6 py-3 rounded-xl bg-accent-400 hover:bg-accent-500 text-navy-900 font-bold text-sm transition">
+                                Periksa Pilihan Saya
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AKTIVITAS 2 -->
+                    <div id="aktContent2" class="akt-content hidden">
+                        <p class="text-sm text-slate-600 mb-4">Klik <strong>istilah</strong> di sebelah kiri, lalu klik <strong>pengertian yang tepat</strong> di sebelah kanan untuk memasangkannya!</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-3" id="matchTerms"></div>
+                            <div class="space-y-3" id="matchDefs"></div>
+                        </div>
+                        <div class="mt-5 flex items-center justify-between">
+                            <span id="matchStatus" class="text-sm font-bold text-navy-900">Pasangan benar: 0 / 5</span>
+                            <button onclick="initAktivitas2()" class="px-5 py-2.5 rounded-xl bg-skybrand-100 hover:bg-skybrand-200 text-navy-900 font-semibold text-xs transition">
+                                <i class="fa-solid fa-rotate-right mr-1"></i> Ulangi
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AKTIVITAS 3 -->
+                    <div id="aktContent3" class="akt-content hidden">
+                        <p class="text-sm text-slate-600 mb-4">Tentukan apakah judul/jenis tulisan berikut termasuk <strong>Karya Ilmiah</strong> atau <strong>Nonilmiah</strong>!</p>
+                        <div id="akt3Box" class="p-6 rounded-2xl bg-skybrand-50 border border-skybrand-200 text-center">
+                            <span id="akt3Counter" class="text-xs font-bold text-skybrand-600 uppercase">Soal 1 dari 5</span>
+                            <h3 id="akt3Title" class="font-display font-bold text-lg sm:text-2xl text-navy-900 my-4"></h3>
+                            <div class="flex flex-wrap justify-center gap-4 mt-4">
+                                <button onclick="answerAkt3('Ilmiah')" class="px-7 py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-bold text-sm transition">
+                                    <i class="fa-solid fa-flask mr-1.5 text-accent-400"></i> Karya Ilmiah
+                                </button>
+                                <button onclick="answerAkt3('Nonilmiah')" class="px-7 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-900 font-bold text-sm transition">
+                                    <i class="fa-solid fa-feather mr-1.5"></i> Karya Nonilmiah
+                                </button>
+                            </div>
+                            <div id="akt3Feedback" class="mt-4 hidden p-4 rounded-xl text-sm font-medium"></div>
+                            <button id="akt3NextBtn" onclick="nextAkt3()" class="mt-4 hidden px-6 py-2.5 rounded-xl bg-skybrand-600 text-white font-bold text-xs">Lanjut →</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. MENU KUIS INTERAKTIF (15 SOAL) -->
+            <section id="sec-kuis" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-skybrand-600 bg-skybrand-50 px-3 py-1 rounded-full">Evaluasi Akhir</span>
+                            <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Kuis Interaktif (15 Soal)</h2>
+                        </div>
+                        <div class="px-4 py-2 rounded-xl bg-navy-900 text-accent-400 font-bold text-sm" id="quizCounterBadge">
+                            Soal 1 / 15
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Kuis -->
+                    <div class="w-full h-2.5 bg-skybrand-100 rounded-full overflow-hidden mb-6">
+                        <div id="quizProgressBar" class="h-full bg-skybrand-600 transition-all duration-300" style="width: 6.6%"></div>
+                    </div>
+
+                    <!-- Area Pertanyaan -->
+                    <div id="quizArea">
+                        <span id="quizTopic" class="text-xs font-bold text-amber-600 uppercase tracking-wide"></span>
+                        <h3 id="quizQuestion" class="font-display font-bold text-lg sm:text-xl text-navy-900 mt-2 mb-5 leading-snug"></h3>
+                        <div id="quizOptions" class="space-y-3"></div>
+                        <div id="quizFeedback" class="mt-5 hidden p-4 rounded-2xl text-sm"></div>
+                        <div class="mt-6 flex justify-end">
+                            <button id="quizNextBtn" onclick="nextQuizQuestion()" class="hidden px-7 py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-bold text-sm transition">
+                                Soal Berikutnya →
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Area Hasil Akhir -->
+                    <div id="quizResultArea" class="hidden text-center py-6">
+                        <div class="w-24 h-24 mx-auto rounded-full bg-accent-400 text-navy-900 flex items-center justify-center text-4xl font-extrabold shadow-lg mb-4" id="finalScoreCircle">0</div>
+                        <h3 class="font-display font-extrabold text-2xl text-navy-900" id="finalCategory">Selesai!</h3>
+                        <p class="text-slate-600 text-sm sm:text-base mt-2 max-w-lg mx-auto" id="finalMotivation"></p>
+                        <button onclick="restartQuiz()" class="mt-6 px-7 py-3 rounded-xl bg-skybrand-600 hover:bg-skybrand-700 text-white font-bold text-sm transition">
+                            <i class="fa-solid fa-rotate-right mr-2"></i> Ulangi Kuis
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 9. MENU REFLEKSI -->
+            <section id="sec-refleksi" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-skybrand-100">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-skybrand-600 bg-skybrand-50 px-3 py-1 rounded-full">Evaluasi Diri</span>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-2">Refleksi Pembelajaran</h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-1">Tuliskan pemahaman dan pengalaman belajarmu hari ini dengan jujur.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-navy-900 mb-1.5">1. Apa pengetahuan baru yang kalian peroleh?</label>
+                            <textarea id="ref1" rows="3" placeholder="Tuliskan jawabanmu di sini..." class="w-full p-3.5 rounded-xl border border-skybrand-200 focus:outline-none focus:ring-2 focus:ring-skybrand-500 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-navy-900 mb-1.5">2. Mengapa karya ilmiah penting dipelajari?</label>
+                            <textarea id="ref2" rows="3" placeholder="Tuliskan jawabanmu di sini..." class="w-full p-3.5 rounded-xl border border-skybrand-200 focus:outline-none focus:ring-2 focus:ring-skybrand-500 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-navy-900 mb-1.5">3. Apa kesulitan yang kalian alami selama belajar?</label>
+                            <textarea id="ref3" rows="3" placeholder="Tuliskan jawabanmu di sini..." class="w-full p-3.5 rounded-xl border border-skybrand-200 focus:outline-none focus:ring-2 focus:ring-skybrand-500 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-navy-900 mb-1.5">4. Bagaimana kalian dapat menerapkan pengetahuan tentang karya ilmiah dalam kehidupan sehari-hari?</label>
+                            <textarea id="ref4" rows="3" placeholder="Tuliskan jawabanmu di sini..." class="w-full p-3.5 rounded-xl border border-skybrand-200 focus:outline-none focus:ring-2 focus:ring-skybrand-500 text-sm"></textarea>
+                        </div>
+                        <button onclick="saveReflection()" class="px-7 py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-bold text-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Refleksi
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 10. MENU PROFIL GURU -->
+            <section id="sec-profil" class="page-section">
+                <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-skybrand-100 max-w-2xl mx-auto text-center">
+                    <div class="w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-navy-900 to-skybrand-600 text-accent-400 flex items-center justify-center text-5xl shadow-xl border-4 border-white mb-5">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-skybrand-600 bg-skybrand-50 px-3 py-1 rounded-full">Pengembang Media</span>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-3">Irma Watty, S.Pd.</h2>
+                    <p class="text-slate-600 font-medium mt-1">Guru Mata Pelajaran Bahasa Indonesia</p>
+                    <p class="text-skybrand-600 font-bold text-sm mt-1">SMA Negeri 29 Maluku Tengah</p>
+
+                    <div class="mt-6 p-5 rounded-2xl bg-skybrand-50 border border-skybrand-100 text-sm text-slate-600 leading-relaxed">
+                        "Pendidikan bukan sekadar menghafal, melainkan menumbuhkan rasa ingin tahu, berpikir kritis, dan berani menyampaikan kebenaran berdasarkan fakta dan data."
+                    </div>
+                </div>
+            </section>
+
+            <!-- NAVIGASI BAWAH (Kembali / Lanjut) -->
+            <div class="mt-8 flex items-center justify-between gap-4 border-t border-skybrand-200 pt-5">
+                <button id="btnPrevPage" onclick="navigateRelative(-1)" class="px-5 py-2.5 rounded-xl bg-white hover:bg-skybrand-50 border border-skybrand-200 text-navy-900 font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i> Kembali
+                </button>
+                <span id="pageIndicatorText" class="text-xs font-semibold text-slate-500">Halaman 1 / 10</span>
+                <button id="btnNextPage" onclick="navigateRelative(1)" class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                    Lanjut <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        /* ===================== DATA NAVIGASI & STATE ===================== */
+        const menuItems = [
+            { id: 'beranda', label: 'Beranda', icon: 'fa-house' },
+            { id: 'petunjuk', label: 'Petunjuk Penggunaan', icon: 'fa-compass' },
+            { id: 'tujuan', label: 'Tujuan Pembelajaran', icon: 'fa-bullseye' },
+            { id: 'apersepsi', label: 'Apersepsi', icon: 'fa-lightbulb' },
+            { id: 'materi', label: 'Materi Pembelajaran', icon: 'fa-book-open' },
+            { id: 'video', label: 'Video Pembelajaran', icon: 'fa-circle-play' },
+            { id: 'aktivitas', label: 'Aktivitas Interaktif', icon: 'fa-puzzle-piece' },
+            { id: 'kuis', label: 'Kuis Interaktif (15 Soal)', icon: 'fa-trophy' },
+            { id: 'refleksi', label: 'Refleksi', icon: 'fa-pen-to-square' },
+            { id: 'profil', label: 'Profil Guru', icon: 'fa-user-tie' },
+        ];
+
+        let currentSectionIndex = 0;
+        const visitedSections = new Set(['beranda']);
+
+        /* ===================== MODAL CUSTOM ===================== */
+        function showModal(title, message, type = 'info') {
+            const modal = document.getElementById('customModal');
+            const iconBox = document.getElementById('modalIcon');
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+
+            if (type === 'success') {
+                iconBox.className = 'w-14 h-14 mx-auto mb-4 rounded-full flex items-center justify-center text-2xl bg-emerald-100 text-emerald-600';
+                iconBox.innerHTML = '<i class="fa-solid fa-check"></i>';
+            } else if (type === 'error') {
+                iconBox.className = 'w-14 h-14 mx-auto mb-4 rounded-full flex items-center justify-center text-2xl bg-rose-100 text-rose-600';
+                iconBox.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            } else {
+                iconBox.className = 'w-14 h-14 mx-auto mb-4 rounded-full flex items-center justify-center text-2xl bg-skybrand-100 text-skybrand-600';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-info"></i>';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closeModal() {
+            const modal = document.getElementById('customModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /* ===================== AUDIO LATAR (TONE.JS) ===================== */
+        let audioPlaying = false;
+        let bgLoop = null;
+        let bgSynth = null;
+
+        async function toggleAudio() {
+            const icon = document.getElementById('audioIcon');
+            const label = document.getElementById('audioLabel');
+            if (!audioPlaying) {
+                await Tone.start();
+                if (!bgSynth) {
+                    bgSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.4, decay: 0.2, sustain: 0.4, release: 1.5 }
+                    }).toDestination();
+                    bgSynth.volume.value = -16;
+                    const chords = [
+                        ['C4', 'E4', 'G4'],
+                        ['A3', 'C4', 'E4'],
+                        ['F3', 'A3', 'C4'],
+                        ['G3', 'B3', 'D4']
+                    ];
+                    let i = 0;
+                    bgLoop = new Tone.Loop(time => {
+                        bgSynth.triggerAttackRelease(chords[i % chords.length], '2n', time);
+                        i++;
+                    }, '2n').start(0);
+                }
+                Tone.Transport.bpm.value = 72;
+                Tone.Transport.start();
+                audioPlaying = true;
+                icon.className = 'fa-solid fa-volume-high text-accent-400';
+                label.textContent = 'Audio: On';
+            } else {
+                Tone.Transport.pause();
+                audioPlaying = false;
+                icon.className = 'fa-solid fa-volume-xmark text-accent-400';
+                label.textContent = 'Audio: Off';
+            }
+        }
+
+        /* ===================== NAVIGASI SIDEBAR & HALAMAN ===================== */
+        function renderSidebar() {
+            const nav = document.getElementById('navMenu');
+            nav.innerHTML = menuItems.map((item, idx) => {
+                const isActive = idx === currentSectionIndex;
+                const isVisited = visitedSections.has(item.id);
+                return `
+                    <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-semibold transition ${
+                        isActive ? 'bg-navy-800 text-white shadow-md' : 'text-navy-900 hover:bg-skybrand-50'
+                    }">
+                        <i class="fa-solid ${item.icon} w-5 text-center ${isActive ? 'text-accent-400' : 'text-skybrand-600'}"></i>
+                        <span class="flex-1 truncate">${item.label}</span>
+                        ${isVisited && !isActive ? '<i class="fa-solid fa-circle-check text-emerald-500 text-xs"></i>' : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function navigateTo(id) {
+            const idx = menuItems.findIndex(m => m.id === id);
+            if (idx === -1) return;
+            currentSectionIndex = idx;
+            visitedSections.add(id);
+
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById('sec-' + id).classList.add('active');
+
+            // Update progres
+            const pct = Math.round((visitedSections.size / menuItems.length) * 100);
+            document.getElementById('headerProgressBar').style.width = pct + '%';
+            document.getElementById('headerProgressText').textContent = pct + '%';
+            document.getElementById('sidebarProgressBar').style.width = pct + '%';
+            document.getElementById('sidebarProgressText').textContent = pct + '%';
+
+            // Update tombol bawah
+            document.getElementById('pageIndicatorText').textContent = `Halaman ${idx + 1} / ${menuItems.length}`;
+            document.getElementById('btnPrevPage').disabled = idx === 0;
+            document.getElementById('btnPrevPage').classList.toggle('opacity-40', idx === 0);
+            document.getElementById('btnNextPage').disabled = idx === menuItems.length - 1;
+            document.getElementById('btnNextPage').classList.toggle('opacity-40', idx === menuItems.length - 1);
+
+            renderSidebar();
+            // Tutup sidebar di mobile
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('sidebarOverlay');
+            if (!sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                sb.classList.add('-translate-x-full');
+                ov.classList.add('hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigateRelative(delta) {
+            const next = currentSectionIndex + delta;
+            if (next >= 0 && next < menuItems.length) {
+                navigateTo(menuItems[next].id);
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.toggle('hidden');
+        }
+
+        /* ===================== APERSEPSI ===================== */
+        const apersepsiQuestions = [
+            { q: 'Pernahkah kalian membaca hasil penelitian?', a: 'Biasanya hasil penelitian dapat kita jumpai di buku pelajaran, artikel berita sains, atau laporan praktikum di sekolah.' },
+            { q: 'Mengapa seseorang melakukan penelitian?', a: 'Untuk menemukan jawaban yang benar atas suatu masalah, membuktikan dugaan, dan menciptakan solusi yang bermanfaat bagi masyarakat.' },
+            { q: 'Apakah tulisan di media sosial dapat disebut sebagai karya ilmiah?', a: 'Umumnya tidak, karena tulisan media sosial sering kali berisi opini pribadi tanpa metode ilmiah, data teruji, dan sistematika baku.' },
+            { q: 'Apa perbedaan laporan hasil penelitian dengan cerita pengalaman pribadi?', a: 'Laporan penelitian bersifat objektif, faktual, dan menggunakan bahasa baku; sedangkan cerita pribadi bersifat subjektif dan bebas.' }
+        ];
+
+        function initApersepsi() {
+            const list = document.getElementById('apersepsiList');
+            list.innerHTML = apersepsiQuestions.map((item, i) => `
+                <div class="rounded-2xl border border-skybrand-100 overflow-hidden">
+                    <button onclick="document.getElementById('apAns${i}').classList.toggle('hidden')" class="w-full p-4 bg-skybrand-50 hover:bg-skybrand-100 text-left font-bold text-navy-900 text-sm flex items-center justify-between transition">
+                        <span>${i + 1}. ${item.q}</span>
+                        <i class="fa-solid fa-chevron-down text-skybrand-600"></i>
+                    </button>
+                    <div id="apAns${i}" class="hidden p-4 bg-white text-sm text-slate-600 border-t border-skybrand-100">
+                        <strong class="text-skybrand-600">Refleksi:</strong> ${item.a}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* ===================== MATERI TABS & KARAKTERISTIK ===================== */
+        function switchMateriTab(num) {
+            document.querySelectorAll('.materi-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('materiContent' + num).classList.remove('hidden');
+
+            document.querySelectorAll('.materi-tab-btn').forEach(btn => {
+                btn.className = 'materi-tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-navy-800 hover:bg-white transition';
+            });
+            document.getElementById('tabBtn' + num).className = 'materi-tab-btn flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-navy-800 text-white shadow transition';
+        }
+
+        const karakteristikData = [
+            { title: '1. Objektif', icon: 'fa-scale-balanced', desc: 'Berdasarkan kenyataan dan data apa adanya, bukan perasaan atau opini pribadi penulis.' },
+            { title: '2. Sistematis', icon: 'fa-list-ol', desc: 'Disusun berurutan dan terstruktur mulai dari pendahuluan, isi/pembahasan, hingga penutup.' },
+            { title: '3. Logis', icon: 'fa-brain', desc: 'Alasan dan pembahasannya masuk akal, dapat diterima oleh nalar manusia.' },
+            { title: '4. Berdasarkan Fakta & Data', icon: 'fa-chart-column', desc: 'Setiap pernyataan didukung bukti nyata, angka, atau hasil pengamatan langsung.' },
+            { title: '5. Bahasa Baku', icon: 'fa-spell-check', desc: 'Menggunakan bahasa Indonesia yang formal, sesuai EYD/PUEBI, dan bermakna lugas (denotatif).' },
+            { title: '6. Metode Ilmiah', icon: 'fa-flask', desc: 'Melalui langkah-langkah ilmiah seperti observasi, perumusan masalah, hipotesis, dan pengujian.' },
+            { title: '7. Dapat Dipertanggungjawabkan', icon: 'fa-shield-halved', desc: 'Sumber data jelas, jujur (tidak menjiplak), dan kebenarannya bisa diuji ulang oleh orang lain.' },
+        ];
+
+        function initKarakteristik() {
+            const grid = document.getElementById('karakteristikGrid');
+            grid.innerHTML = karakteristikData.map((k, i) => `
+                <button onclick="showModal('${k.title}', '${k.desc}', 'info')" class="text-left p-5 rounded-2xl border border-skybrand-100 bg-skybrand-50 hover:bg-navy-800 hover:text-white group transition card-hover">
+                    <div class="w-11 h-11 rounded-xl bg-white text-skybrand-600 group-hover:bg-accent-400 group-hover:text-navy-900 flex items-center justify-center text-xl mb-3 shadow-sm transition">
+                        <i class="fa-solid ${k.icon}"></i>
+                    </div>
+                    <h5 class="font-display font-bold text-base">${k.title}</h5>
+                    <p class="text-xs text-slate-500 group-hover:text-skybrand-100 mt-1">Klik untuk membaca penjelasan →</p>
+                </button>
+            `).join('');
+        }
+
+        /* ===================== VIDEO YOUTUBE ===================== */
+        function loadYouTubeVideo() {
+            const raw = document.getElementById('ytUrlInput').value.trim();
+            if (!raw) {
+                showModal('Tautan Kosong', 'Silakan tempel tautan YouTube terlebih dahulu.', 'error');
+                return;
+            }
+            let videoId = '';
+            const match = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+            if (match) videoId = match[1];
+            if (!videoId) {
+                showModal('Tautan Tidak Valid', 'Pastikan tautan berasal dari YouTube yang benar.', 'error');
+                return;
+            }
+            const iframe = document.getElementById('ytIframe');
+            iframe.src = `https://www.youtube.com/embed/${videoId}`;
+            iframe.classList.remove('hidden');
+            document.getElementById('videoPlaceholder').classList.add('hidden');
+        }
+
+        /* ===================== AKTIVITAS INTERAKTIF ===================== */
+        function switchAktivitasTab(num) {
+            document.querySelectorAll('.akt-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('aktContent' + num).classList.remove('hidden');
+
+            document.querySelectorAll('.akt-tab-btn').forEach(btn => {
+                btn.className = 'akt-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-skybrand-50 text-navy-800 hover:bg-skybrand-100 transition';
+            });
+            document.getElementById('aktBtn' + num).className = 'akt-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-navy-800 text-white shadow transition';
+        }
+
+        // Aktivitas 1: Amati & Identifikasi
+        const akt1Items = [
+            { text: 'Siswa mengamati lingkungan sekitar', icon: 'fa-eye', isScientific: true },
+            { text: 'Siswa melakukan wawancara narasumber', icon: 'fa-microphone', isScientific: true },
+            { text: 'Siswa menulis puisi tentang senja', icon: 'fa-feather', isScientific: false },
+            { text: 'Siswa mengumpulkan data lapangan', icon: 'fa-table', isScientific: true },
+            { text: 'Siswa mengarang dongeng fiksi', icon: 'fa-wand-magic-sparkles', isScientific: false },
+            { text: 'Siswa menulis laporan penelitian', icon: 'fa-file-signature', isScientific: true },
+        ];
+        let akt1Selected = new Set();
+
+        function initAktivitas1() {
+            const grid = document.getElementById('akt1Grid');
+            grid.innerHTML = akt1Items.map((item, idx) => `
+                <button onclick="toggleAkt1(${idx})" id="akt1Card${idx}" class="p-4 rounded-2xl border-2 border-skybrand-100 bg-skybrand-50 text-left transition flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white text-skybrand-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid ${item.icon}"></i></div>
+                    <span class="text-sm font-bold text-navy-900">${item.text}</span>
+                </button>
+            `).join('');
+        }
+        function toggleAkt1(idx) {
+            const el = document.getElementById('akt1Card' + idx);
+            if (akt1Selected.has(idx)) {
+                akt1Selected.delete(idx);
+                el.className = 'p-4 rounded-2xl border-2 border-skybrand-100 bg-skybrand-50 text-left transition flex items-center gap-3';
+            } else {
+                akt1Selected.add(idx);
+                el.className = 'p-4 rounded-2xl border-2 border-navy-800 bg-navy-800 text-white text-left transition flex items-center gap-3 shadow-md';
+                el.querySelector('span').classList.replace('text-navy-900', 'text-white');
+            }
+        }
+        function checkAktivitas1() {
+            const correctIndices = akt1Items.map((x, i) => x.isScientific ? i : -1).filter(i => i !== -1);
+            const allMatch = correctIndices.length === akt1Selected.size && correctIndices.every(i => akt1Selected.has(i));
+            if (allMatch) {
+                showModal('Luar Biasa!', 'Semua kegiatan proses penyusunan karya ilmiah berhasil kamu identifikasi dengan tepat!', 'success');
+            } else {
+                showModal('Coba Lagi Ya', 'Masih ada pilihan yang kurang tepat. Ingat: puisi dan dongeng adalah karya nonilmiah!', 'error');
+            }
+        }
+
+        // Aktivitas 2: Pasangkan Istilah
+        const matchPairs = [
+            { id: 'objektif', term: 'Objektif', def: 'Apa adanya sesuai kenyataan, bukan pendapat pribadi' },
+            { id: 'sistematis', term: 'Sistematis', def: 'Disusun secara berurutan dan terstruktur' },
+            { id: 'logis', term: 'Logis', def: 'Masuk akal dan dapat diterima nalar' },
+            { id: 'faktual', term: 'Faktual', def: 'Berdasarkan fakta dan data yang dapat dibuktikan' },
+            { id: 'nonilmiah', term: 'Nonilmiah', def: 'Tulisan imajinatif/ekspresi pribadi tanpa metode ilmiah' },
+        ];
+        let selectedTerm = null;
+        let matchedCount = 0;
+
+        function initAktivitas2() {
+            selectedTerm = null;
+            matchedCount = 0;
+            document.getElementById('matchStatus').textContent = 'Pasangan benar: 0 / 5';
+            const shuffledDefs = [...matchPairs].sort(() => Math.random() - 0.5);
+            document.getElementById('matchTerms').innerHTML = matchPairs.map(p => `
+                <button id="mTerm-${p.id}" onclick="selectTerm('${p.id}')" class="w-full p-3.5 rounded-xl border-2 border-skybrand-200 bg-white font-bold text-navy-900 text-sm text-left transition hover:bg-skybrand-50">
+                    ${p.term}
+                </button>
+            `).join('');
+            document.getElementById('matchDefs').innerHTML = shuffledDefs.map(p => `
+                <button id="mDef-${p.id}" onclick="selectDef('${p.id}')" class="w-full p-3.5 rounded-xl border-2 border-skybrand-200 bg-skybrand-50 text-slate-700 text-xs sm:text-sm text-left transition hover:bg-skybrand-100">
+                    ${p.def}
+                </button>
+            `).join('');
+        }
+        function selectTerm(id) {
+            const btn = document.getElementById('mTerm-' + id);
+            if (btn.disabled) return;
+            document.querySelectorAll('[id^="mTerm-"]').forEach(b => { if (!b.disabled) b.classList.remove('border-accent-400', 'bg-amber-50'); });
+            selectedTerm = id;
+            btn.classList.add('border-accent-400', 'bg-amber-50');
+        }
+        function selectDef(id) {
+            if (!selectedTerm) {
+                showModal('Pilih Istilah Dulu', 'Klik salah satu istilah di sebelah kiri terlebih dahulu.', 'info');
+                return;
+            }
+            const tBtn = document.getElementById('mTerm-' + selectedTerm);
+            const dBtn = document.getElementById('mDef-' + id);
+            if (selectedTerm === id) {
+                tBtn.disabled = true; dBtn.disabled = true;
+                tBtn.className = 'w-full p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-emerald-800 font-bold text-sm text-left';
+                dBtn.className = 'w-full p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-100 text-emerald-800 text-xs sm:text-sm text-left';
+                matchedCount++;
+                document.getElementById('matchStatus').textContent = `Pasangan benar: ${matchedCount} / 5`;
+                selectedTerm = null;
+                if (matchedCount === 5) showModal('Hebat Sekali!', 'Semua istilah berhasil kamu pasangkan dengan tepat!', 'success');
+            } else {
+                showModal('Belum Cocok', 'Pengertian tersebut belum sesuai dengan istilah yang dipilih. Coba lagi!', 'error');
+            }
+        }
+
+        // Aktivitas 3: Karya Ilmiah atau Nonilmiah?
+        const akt3Questions = [
+            { title: '"Pengaruh Kebersihan Kelas terhadap Konsentrasi Belajar Siswa"', ans: 'Ilmiah', exp: 'Judul ini menunjukkan penelitian yang objektif dan dapat dibuktikan dengan data.' },
+            { title: '"Legenda Batu Badaong dari Maluku"', ans: 'Nonilmiah', exp: 'Legenda termasuk cerita rakyat imajinatif (nonilmiah).' },
+            { title: '"Laporan Observasi Ekosistem Mangrove di Pantai Maluku Tengah"', ans: 'Ilmiah', exp: 'Laporan hasil observasi lapangan dengan data ilmiah adalah karya ilmiah.' },
+            { title: '"Senja di Dermaga: Kumpulan Puisi Rindu"', ans: 'Nonilmiah', exp: 'Puisi merupakan karya sastra yang mengutamakan keindahan bahasa dan perasaan.' },
+            { title: '"Analisis Dampak Sampah Plastik terhadap Biota Laut"', ans: 'Ilmiah', exp: 'Berisi kajian analitis berdasarkan fakta dan metode ilmiah.' },
+        ];
+        let akt3Idx = 0;
+
+        function renderAkt3() {
+            const q = akt3Questions[akt3Idx];
+            document.getElementById('akt3Counter').textContent = `Soal ${akt3Idx + 1} dari ${akt3Questions.length}`;
+            document.getElementById('akt3Title').textContent = q.title;
+            document.getElementById('akt3Feedback').classList.add('hidden');
+            document.getElementById('akt3NextBtn').classList.add('hidden');
+        }
+        function answerAkt3(choice) {
+            const q = akt3Questions[akt3Idx];
+            const fb = document.getElementById('akt3Feedback');
+            fb.classList.remove('hidden');
+            if (choice === q.ans) {
+                fb.className = 'mt-4 p-4 rounded-xl text-sm font-medium bg-emerald-100 text-emerald-800';
+                fb.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i> <strong>Benar!</strong> ${q.exp}`;
+            } else {
+                fb.className = 'mt-4 p-4 rounded-xl text-sm font-medium bg-rose-100 text-rose-800';
+                fb.innerHTML = `<i class="fa-solid fa-times-circle mr-1"></i> <strong>Kurang tepat.</strong> Jawaban yang benar adalah <strong>${q.ans}</strong>. ${q.exp}`;
+            }
+            if (akt3Idx < akt3Questions.length - 1) {
+                document.getElementById('akt3NextBtn').classList.remove('hidden');
+            }
+        }
+        function nextAkt3() {
+            akt3Idx++;
+            renderAkt3();
+        }
+
+        /* ===================== KUIS 15 SOAL ===================== */
+        const quizData = [
+            // 5 soal pengertian & karakteristik
+            { topic: 'Pengertian & Karakteristik', q: 'Tulisan yang memaparkan hasil penelitian secara sistematis berdasarkan fakta dan metode ilmiah disebut...', opts: ['Karya sastra', 'Karya ilmiah', 'Cerita rakyat', 'Novel'], ans: 1, exp: 'Karya ilmiah selalu didasarkan pada fakta, data, dan metode ilmiah.' },
+            { topic: 'Pengertian & Karakteristik', q: 'Karya ilmiah harus menyajikan data apa adanya tanpa dipengaruhi perasaan pribadi penulis. Hal ini disebut sifat...', opts: ['Subjektif', 'Imajinatif', 'Objektif', 'Fiktif'], ans: 2, exp: 'Objektif berarti berdasarkan keadaan sebenarnya tanpa memihak atau emosi pribadi.' },
+            { topic: 'Pengertian & Karakteristik', q: 'Susunan karya ilmiah yang runtut dari pendahuluan, pembahasan, hingga penutup menunjukkan ciri...', opts: ['Sistematis', 'Santai', 'Bebas', 'Konotatif'], ans: 0, exp: 'Sistematis berarti tersusun secara berurutan dan terstruktur.' },
+            { topic: 'Pengertian & Karakteristik', q: 'Ragam bahasa yang wajib digunakan dalam penulisan karya ilmiah adalah...', opts: ['Bahasa gaul', 'Bahasa daerah', 'Bahasa baku', 'Bahasa puitis'], ans: 2, exp: 'Bahasa baku membuat karya ilmiah formal, jelas, dan mudah dipahami secara luas.' },
+            { topic: 'Pengertian & Karakteristik', q: 'Penjelasan dalam karya ilmiah harus masuk akal dan dapat diterima oleh nalar manusia. Ini adalah karakteristik...', opts: ['Fiktif', 'Logis', 'Emosional', 'Subjektif'], ans: 1, exp: 'Logis artinya sesuai dengan logika dan penalaran yang benar.' },
+            // 5 soal tujuan, fungsi, manfaat
+            { topic: 'Tujuan, Fungsi & Manfaat', q: 'Berikut ini yang BUKAN merupakan tujuan penulisan karya ilmiah adalah...', opts: ['Menyampaikan hasil penelitian', 'Mengembangkan ilmu pengetahuan', 'Menghibur pembaca dengan cerita khayalan', 'Memberikan solusi atas masalah'], ans: 2, exp: 'Menghibur dengan khayalan adalah tujuan karya sastra/nonilmiah.' },
+            { topic: 'Tujuan, Fungsi & Manfaat', q: 'Fungsi karya ilmiah sebagai sarana melatih peserta didik dalam menulis dan meneliti disebut fungsi...', opts: ['Hiburan', 'Pendidikan', 'Komersial', 'Estetika'], ans: 1, exp: 'Di sekolah, karya ilmiah berfungsi melatih keterampilan akademik siswa.' },
+            { topic: 'Tujuan, Fungsi & Manfaat', q: 'Salah satu manfaat menulis karya ilmiah bagi diri sendiri adalah...', opts: ['Membiasakan sikap plagiat', 'Melatih kemampuan berpikir kritis', 'Menghindari penggunaan data', 'Menambah sifat subjektif'], ans: 1, exp: 'Proses meneliti dan menulis melatih kita berpikir kritis, logis, dan jujur.' },
+            { topic: 'Tujuan, Fungsi & Manfaat', q: 'Sikap moral utama yang harus ditanamkan saat menyusun karya ilmiah adalah...', opts: ['Jujur dan bertanggung jawab', 'Asal cepat selesai', 'Menyalin tanpa izin', 'Mengarang data'], ans: 0, exp: 'Kejujuran akademik adalah fondasi utama karya ilmiah.' },
+            { topic: 'Tujuan, Fungsi & Manfaat', q: 'Karya ilmiah dapat digunakan sebagai bahan rujukan bagi peneliti berikutnya. Hal ini menunjukkan fungsi...', opts: ['Pengembangan ilmu pengetahuan', 'Fiksi ilmiah', 'Hiburan semata', 'Pemasaran'], ans: 0, exp: 'Referensi ilmiah memperkaya dan mengembangkan ilmu pengetahuan.' },
+            // 5 soal perbedaan ilmiah & nonilmiah
+            { topic: 'Ilmiah vs Nonilmiah', q: 'Manakah kelompok berikut yang seluruhnya merupakan contoh karya ilmiah?', opts: ['Cerpen, novel, puisi', 'Makalah, skripsi, jurnal ilmiah', 'Dongeng, artikel ilmiah, pantun', 'Novel, laporan penelitian, cerpen'], ans: 1, exp: 'Makalah, skripsi, dan jurnal ilmiah adalah karya ilmiah.' },
+            { topic: 'Ilmiah vs Nonilmiah', q: 'Bahasa yang digunakan pada karya tulis nonilmiah seperti puisi atau cerpen cenderung...', opts: ['Sangat kaku dan penuh rumus', 'Wajib memakai daftar pustaka', 'Bebas dan mengandung makna kias (konotatif)', 'Tidak boleh menggunakan majas'], ans: 2, exp: 'Karya nonilmiah bebas menggunakan gaya bahasa dan majas untuk keindahan.' },
+            { topic: 'Ilmiah vs Nonilmiah', q: 'Sumber utama penulisan karya ilmiah berasal dari...', opts: ['Mimpi dan khayalan', 'Fakta, data, dan hasil penelitian', 'Gosip media sosial', 'Perasaan pribadi semata'], ans: 1, exp: 'Karya ilmiah selalu berlandaskan bukti nyata dan data terpercaya.' },
+            { topic: 'Ilmiah vs Nonilmiah', q: 'Contoh karya tulis nonilmiah yang sering kita temui adalah...', opts: ['Laporan praktikum biologi', 'Jurnal kedokteran', 'Cerita pengalaman pribadi / cerpen', 'Makalah seminar'], ans: 2, exp: 'Cerpen dan cerita pengalaman bersifat bebas serta personal.' },
+            { topic: 'Ilmiah vs Nonilmiah', q: 'Perbedaan paling mendasar antara karya ilmiah dan nonilmiah terletak pada...', opts: ['Warna sampul buku', 'Jumlah halaman', 'Sifat fakta/data, metode, dan bahasa', 'Nama pengarang'], ans: 2, exp: 'Karya ilmiah berbasis fakta, metode ilmiah, dan bahasa baku; nonilmiah tidak.' },
+        ];
+
+        let quizIdx = 0;
+        let quizScore = 0;
+
+        function renderQuiz() {
+            const q = quizData[quizIdx];
+            document.getElementById('quizCounterBadge').textContent = `Soal ${quizIdx + 1} / ${quizData.length}`;
+            document.getElementById('quizProgressBar').style.width = `${((quizIdx + 1) / quizData.length) * 100}%`;
+            document.getElementById('quizTopic').textContent = q.topic;
+            document.getElementById('quizQuestion').textContent = `${quizIdx + 1}. ${q.q}`;
+            document.getElementById('quizFeedback').classList.add('hidden');
+            document.getElementById('quizNextBtn').classList.add('hidden');
+
+            const letters = ['A', 'B', 'C', 'D'];
+            document.getElementById('quizOptions').innerHTML = q.opts.map((opt, i) => `
+                <button onclick="answerQuiz(${i})" id="qOpt${i}" class="w-full p-4 rounded-2xl border-2 border-skybrand-100 bg-skybrand-50 hover:bg-skybrand-100 text-left text-sm font-semibold text-navy-900 transition flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg bg-white text-navy-900 font-bold flex items-center justify-center border border-skybrand-200 shrink-0">${letters[i]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function answerQuiz(chosen) {
+            const q = quizData[quizIdx];
+            const fb = document.getElementById('quizFeedback');
+            fb.classList.remove('hidden');
+
+            q.opts.forEach((_, i) => {
+                const btn = document.getElementById('qOpt' + i);
+                btn.disabled = true;
+                if (i === q.ans) {
+                    btn.className = 'w-full p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-100 text-left text-sm font-bold text-emerald-900 flex items-center gap-3';
+                } else if (i === chosen && chosen !== q.ans) {
+                    btn.className = 'w-full p-4 rounded-2xl border-2 border-rose-500 bg-rose-100 text-left text-sm font-bold text-rose-900 flex items-center gap-3';
+                }
+            });
+
+            if (chosen === q.ans) {
+                quizScore++;
+                fb.className = 'mt-5 p-4 rounded-2xl text-sm bg-emerald-50 text-emerald-800 border border-emerald-200';
+                fb.innerHTML = `<strong><i class="fa-solid fa-check-circle mr-1"></i> Jawaban Benar!</strong> ${q.exp}`;
+            } else {
+                fb.className = 'mt-5 p-4 rounded-2xl text-sm bg-rose-50 text-rose-800 border border-rose-200';
+                fb.innerHTML = `<strong><i class="fa-solid fa-times-circle mr-1"></i> Jawaban Kurang Tepat.</strong> ${q.exp}`;
+            }
+
+            const nextBtn = document.getElementById('quizNextBtn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = quizIdx === quizData.length - 1 ? 'Lihat Hasil Akhir →' : 'Soal Berikutnya →';
+        }
+
+        function nextQuizQuestion() {
+            if (quizIdx < quizData.length - 1) {
+                quizIdx++;
+                renderQuiz();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            document.getElementById('quizArea').classList.add('hidden');
+            document.getElementById('quizResultArea').classList.remove('hidden');
+            const nilai = Math.round((quizScore / quizData.length) * 100);
+            document.getElementById('finalScoreCircle').textContent = nilai;
+
+            let cat = '', mot = '';
+            if (nilai >= 85) {
+                cat = 'Sangat Baik! Generasi Ilmiah Hebat';
+                mot = `Kamu menjawab benar ${quizScore} dari 15 soal. Pertahankan semangat belajarmu dan teruslah berkarya!`;
+            } else if (nilai >= 70) {
+                cat = 'Baik! Terus Tingkatkan';
+                mot = `Kamu menjawab benar ${quizScore} dari 15 soal. Pemahamanmu sudah bagus, pelajari lagi bagian yang masih keliru ya.`;
+            } else {
+                cat = 'Perlu Latihan Lagi';
+                mot = `Kamu menjawab benar ${quizScore} dari 15 soal. Jangan menyerah! Yuk baca ulang materi lalu coba kuis kembali.`;
+            }
+            document.getElementById('finalCategory').textContent = cat;
+            document.getElementById('finalMotivation').textContent = mot;
+        }
+
+        function restartQuiz() {
+            quizIdx = 0;
+            quizScore = 0;
+            document.getElementById('quizArea').classList.remove('hidden');
+            document.getElementById('quizResultArea').classList.add('hidden');
+            renderQuiz();
+        }
+
+        /* ===================== REFLEKSI ===================== */
+        function saveReflection() {
+            const r1 = document.getElementById('ref1').value.trim();
+            if (!r1) {
+                showModal('Refleksi Kosong', 'Tuliskan minimal satu jawaban refleksi sebelum menyimpan.', 'info');
+                return;
+            }
+            showModal('Refleksi Tersimpan!', 'Terima kasih telah menuliskan refleksi belajarmu hari ini dengan jujur.', 'success');
+        }
+
+        /* ===================== INISIALISASI ===================== */
+        window.onload = function () {
+            renderSidebar();
+            initApersepsi();
+            initKarakteristik();
+            initAktivitas1();
+            initAktivitas2();
+            renderAkt3();
+            renderQuiz();
+        };
+    </script>
+</body>
+</html>
